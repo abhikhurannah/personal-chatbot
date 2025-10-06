@@ -1,0 +1,31 @@
+# Streamlit Configuration for Production
+# Save as config/config.toml
+
+[server]
+port = 8501
+address = "0.0.0.0"
+headless = true
+enableCORS = false
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"
+
+[theme]
+base = "dark"
+primaryColor = "#667eea"
+backgroundColor = "#0e1117"
+secondaryBackgroundColor = "#262730"
+textColor = "#fafafa"
+
+[client]
+caching = true
+displayEnabled = true
+
+[logger]
+level = "info"
+
+[global]
+maxUploadSize = 200
+suppressDeprecationWarnings = true
