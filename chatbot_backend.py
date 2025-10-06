@@ -4,7 +4,6 @@ from langgraph.graph import StateGraph, START, END
 from typing import TypedDict, Annotated
 from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_groq import ChatGroq
-from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_community.tools import DuckDuckGoSearchRun
@@ -13,6 +12,20 @@ from dotenv import load_dotenv
 import sqlite3
 import requests
 import os
+
+# Import Supabase checkpointer
+from supabase_checkpointer import SupabaseCheckpointer
+
+# Try to import fallback checkpointers
+try:
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    SQLITE_AVAILABLE = True
+except ImportError:
+    try:
+        from langgraph.checkpoint.memory import MemorySaver
+        SQLITE_AVAILABLE = False
+    except ImportError:
+        SQLITE_AVAILABLE = False
 
 load_dotenv()
 
@@ -169,8 +182,38 @@ tool_node = ToolNode(tools)
 # -------------------
 # 5. Checkpointer
 # -------------------
-conn = sqlite3.connect(database="chatbot.db", check_same_thread=False)
-checkpointer = SqliteSaver(conn=conn)
+def create_checkpointer():
+    """Create the appropriate checkpointer based on available configuration."""
+    
+    # Try Supabase first (for production)
+    supabase_url = os.getenv("SUPABASE_URL")
+    supabase_key = os.getenv("SUPABASE_ANON_KEY")
+    
+    if supabase_url and supabase_key:
+        try:
+            print("🗄️ Using Supabase for persistent storage")
+            return SupabaseCheckpointer(supabase_url, supabase_key)
+        except Exception as e:
+            print(f"❌ Supabase connection failed: {e}")
+    
+    # Fallback to SQLite (for local development)
+    if SQLITE_AVAILABLE:
+        try:
+            print("🗄️ Using SQLite for local storage")
+            conn = sqlite3.connect(database="chatbot.db", check_same_thread=False)
+            return SqliteSaver(conn=conn)
+        except Exception as e:
+            print(f"❌ SQLite failed: {e}")
+    
+    # Final fallback to memory (temporary)
+    if 'MemorySaver' in globals():
+        print("⚠️ Using memory storage (conversations will be lost on restart)")
+        return MemorySaver()
+    
+    print("❌ No storage available - conversations won't persist")
+    return None
+
+checkpointer = create_checkpointer()
 
 # -------------------
 # 6. Graph
@@ -188,14 +231,30 @@ graph.add_conditional_edges("chat_node", tools_condition)
 # After tools execute, go back to chat_node to generate final response
 graph.add_edge("tools", "chat_node")
 
-chatbot = graph.compile(checkpointer=checkpointer)
+chatbot = graph.compile(checkpointer=checkpointer) if checkpointer else graph.compile()
 
 # -------------------
 # 7. Helper Functions
 # -------------------
 def retrieve_all_threads():
     """Retrieve all existing chat threads from the database"""
-    all_threads = set()
-    for checkpoint in checkpointer.list(None):
-        all_threads.add(checkpoint.config["configurable"]["thread_id"])
-    return list(all_threads)
+    if not checkpointer:
+        return []  # Return empty list if no persistent storage available
+    
+    try:
+        # For Supabase checkpointer
+        if isinstance(checkpointer, SupabaseCheckpointer):
+            checkpoints = checkpointer.list()
+            return [cp["config"]["configurable"]["thread_id"] for cp in checkpoints]
+        
+        # For SQLite checkpointer
+        elif hasattr(checkpointer, 'list'):
+            all_threads = set()
+            for checkpoint in checkpointer.list(None):
+                all_threads.add(checkpoint.config["configurable"]["thread_id"])
+            return list(all_threads)
+        
+        return []
+    except Exception as e:
+        print(f"Error retrieving threads: {e}")
+        return []

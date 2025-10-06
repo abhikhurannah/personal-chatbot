@@ -1,20 +1,25 @@
-# Personal AI Chatbot - Python Dependencies (Streamlit Cloud Optimized)
+# Personal AI Chatbot - Streamlit Cloud Dependencies
 
 # Core Framework
-streamlit>=1.28.0
-langchain>=0.1.0
-langchain-core>=0.1.0
-langchain-groq>=0.1.0
-langchain-community>=0.0.20
-langgraph>=0.0.40
+streamlit==1.28.0
+
+# LangChain and LangGraph 
+langchain==0.2.16
+langchain-core==0.2.38
+langchain-groq==0.1.9
+langchain-community==0.2.16
+langgraph==0.1.19
 
 # AI/ML and API
-groq>=0.4.0
-duckduckgo-search>=3.9.0
-requests>=2.31.0
+groq==0.9.0
+duckduckgo-search==6.2.13
+requests==2.32.3
 
-# Data and Storage
-python-dotenv>=1.0.0
+# Database and Storage
+python-dotenv==1.0.1
+supabase==2.7.4
+postgrest==0.16.8
 
-# Optional: Enhanced monitoring and debugging
-langsmith>=0.0.40
+# Additional dependencies
+typing-extensions==4.12.2
+pydantic==2.8.2

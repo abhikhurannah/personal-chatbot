@@ -37,9 +37,36 @@ LANGCHAIN_API_KEY = "your_langchain_api_key_here"
 LANGCHAIN_TRACING_V2 = "true"
 LANGCHAIN_ENDPOINT = "https://api.smith.langchain.com"
 LANGCHAIN_PROJECT = "personal_chatbot"
+
+# Supabase Configuration (for persistent storage)
+SUPABASE_URL = "your_supabase_project_url"
+SUPABASE_ANON_KEY = "your_supabase_anon_key"
 ```
 
 **Note**: Replace the placeholder values with your actual API keys from your `.env` file.
+
+### 5. Set Up Supabase Database
+1. Go to [supabase.com](https://supabase.com) and create a free account
+2. Create a new project
+3. Go to SQL Editor and run this query to create the checkpoints table:
+
+```sql
+CREATE TABLE chat_checkpoints (
+    id SERIAL PRIMARY KEY,
+    thread_id TEXT UNIQUE NOT NULL,
+    messages JSONB NOT NULL,
+    metadata JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create index for faster queries
+CREATE INDEX idx_chat_checkpoints_thread_id ON chat_checkpoints(thread_id);
+```
+
+4. Go to Settings > API to get your:
+   - **Project URL** (SUPABASE_URL)
+   - **Anon public key** (SUPABASE_ANON_KEY)
 
 ## 🔗 Your App Will Be Live At:
 `https://YOUR_USERNAME-personal-chatbot-app-main.streamlit.app`
